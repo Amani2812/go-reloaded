@@ -1,147 +1,138 @@
 package main
 
+
 import (
-	"bufio"
 	"fmt"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 )
 
-func replaceHex(input string) string {
-	re := regexp.MustCompile(`(\b[0-9A-Fa-f]+)\s*\(hex\)`)
-	return re.ReplaceAllStringFunc(input, func(match string) string {
-		hexStr := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(match, "("), ")"))
-		return fmt.Sprintf("%d", hexToDecimal(hexStr))
-	})
-}
+func main () {
+args := os.Args[1:]
 
-func hexToDecimal(hexStr string) int64 {
-	dec, _ := strconv.ParseInt(hexStr, 16, 64)
-	return dec
-}
 
-func replaceBin(input string) string {
-	re := regexp.MustCompile(`(\b[01]+)\s*\(bin\)`)
-	return re.ReplaceAllStringFunc(input, func(match string) string {
-		binStr := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(match, "("), ")"))
-		return fmt.Sprintf("%d", binToDecimal(binStr))
-	})
-}
+	givenText, _ := os.ReadFile(args[0])
 
-func binToDecimal(binStr string) int64 {
-	dec, _ := strconv.ParseInt(binStr, 2, 64)
-	return dec
-}
-
-func convertUp(input string) string {
-	re := regexp.MustCompile(`(\b\w+)\s*\(up(?:,\s*(\d+))?\)`)
-	return re.ReplaceAllStringFunc(input, func(match string) string {
-		words := strings.Split(match, ",")
-		if len(words) > 1 {
-			num, _ := strconv.Atoi(strings.TrimSpace(words[1]))
-			return strings.ToUpper(strings.Join(strings.Fields(words[0]), " ")[:num]) + strings.Join(strings.Fields(words[0]), " ")[num:]
+	words := strings.Split(string(givenText), " ")
+	for i, word := range words {
+		if word == "(up)" {
+			words[i-1] = strings.ToUpper(words[i-1])
+			words = append(words[:i], words[i+1:]...)
+		} else if word == "(low)" {
+			words[i-1] = strings.ToLower(words[i-1])
+			words = append(words[:i], words[i+1:]...)
+		} else if word == "(cap)" {
+			words[i-1] = strings.Title(words[i-1])
+			words = append(words[:i], words[i+1:]...)
+		} else if word == "(hex)" {
+			words[i-1] = HextoInt(words[i-1])
+			words = append(words[:i], words[i+1:]...)
+		} else if word == "(bin)" {
+			words[i-1] = BintoInt(words[i-1])
+			words = append(words[:i], words[i+1:]...)
+			} else if word == "(up," {
+				b := strings.Trim(string(words[i+1]), words[i+1][1:])
+				number, _ := strconv.Atoi(string(b))
+				for j := 1; j <= number; j++ {
+					words[i-j] = strings.ToUpper(words[i-j])
+				}
+				words = append(words[:i], words[i+2:]...)
+				// lower with number
+			} else if word == "(low," {
+				b := strings.Trim(string(words[i+1]), words[i+1][1:])
+				number, _ := strconv.Atoi(string(b))
+				for j := 1; j <= number; j++ {
+					words[i-j] = strings.ToLower(words[i-j])
+				}
+				words = append(words[:i], words[i+2:]...)
+				// capitalize with num
+			} else if word == "(cap," {
+				b := strings.Trim(string(words[i+1]), words[i+1][1:])
+				number, _ := strconv.Atoi(string(b))
+				for j := 1; j <= number; j++ {
+					words[i-j] = strings.Title(words[i-j])
+				}
+				words = append(words[:i], words[i+2:]...)
+			}
 		}
-		return strings.ToUpper("$1")
-	})
+		ChangeA(words)
+
+
+	needed := strings.Join(Punctuations(words), " ")
+
+	man := os.WriteFile(args[1], []byte(needed), 0644)
+	if man != nil {
+		panic(man)
+	}
 }
 
-func convertLow(input string) string {
-	re := regexp.MustCompile(`(\b\w+)\s*\(low(?:,\s*(\d+))?\)`)
-	return re.ReplaceAllStringFunc(input, func(match string) string {
-		words := strings.Split(match, ",")
-		if len(words) > 1 {
-			num, _ := strconv.Atoi(strings.TrimSpace(words[1]))
-			return strings.ToLower(strings.Join(strings.Fields(words[0]), " ")[:num]) + strings.Join(strings.Fields(words[0]), " ")[num:]
+func HextoInt(hex string) string {
+	number, _ := strconv.ParseInt(hex, 16, 64)
+	return fmt.Sprint(number)
+}
+
+func BintoInt(bin string) string {
+	number, _ := strconv.ParseInt(bin, 2, 64)
+	return fmt.Sprint(number)
+}
+func ChangeA(s []string) []string {
+	vowels := []string{"a", "e", "i", "o", "u", "h", "A", "E", "I", "O", "U", "H"}
+
+	for i, word := range s {
+		for _, letter := range vowels {
+			if word == "a" && string(s[i+1][0]) == letter {
+				s[i] = "an"
+			} else if word == "A" && string(s[i+1][0]) == letter {
+				s[i] = "An"
+			}
 		}
-		return strings.ToLower("$1")
-	})
+	}
+	return s
 }
 
-func convertCap(input string) string {
-	re := regexp.MustCompile(`(\b\w+)\s*\(cap(?:,\s*(\d+))?\)`)
-	return re.ReplaceAllStringFunc(input, func(match string) string {
-		words := strings.Split(match, ",")
-		if len(words) > 1 {
-			num, _ := strconv.Atoi(strings.TrimSpace(words[1]))
-			return strings.Title(strings.ToLower(strings.Join(strings.Fields(words[0]), " ")[:num])) + strings.Join(strings.Fields(words[0]), " ")[num:]
+func Punctuations(s []string) []string {
+	puncs := []string{",", ".", "!", "?", ":", ";"}
+	// punc in the middle of a string connecting to word after
+	for i, word := range s {
+		for _, punc := range puncs {
+			if string(word[0]) == punc && string(word[len(word)-1]) != punc {
+				s[i-1] += punc
+				s[i] = word[1:]
+			}
 		}
-		return strings.Title(strings.ToLower("$1"))
-	})
-}
-
-func fixPunctuation(input string) string {
-	re := regexp.MustCompile(`(?:(?:[.,!?;:]+)(?:\s*[.,!?;:]*)*)+`)
-	return re.ReplaceAllStringFunc(input, func(match string) string {
-		if len(match) > 3 {
-			return string(match[0]) + strings.TrimSpace(match[1:len(match)-1]) + string(match[len(match)-1])
+	}
+	// punc at end of string
+	for i, word := range s {
+		for _, punc := range puncs {
+			if (string(word[0]) == punc) && (s[len(s)-1] == s[i]) {
+				s[i-1] += word
+				s = s[:len(s)-1]
+			}
 		}
-		return match
-	})
-}
-
-func fixA(input string) string {
-	re := regexp.MustCompile(`\ba\s+([aeiouh])`)
-	return re.ReplaceAllString(input, "an $1")
-}
-
-func fixQuotes(input string) string {
-	re := regexp.MustCompile(`\b'\s*([^']+?)\s*'`)
-	return re.ReplaceAllString(input, "'$1'")
-}
-
-func modifyText(inputFile, outputFile string) error {
-	inputFileHandle, err := os.Open(inputFile)
-	if err != nil {
-		return err
 	}
-	defer inputFileHandle.Close()
-
-	scanner := bufio.NewScanner(inputFileHandle)
-	var modifiedLines []string
-
-	for scanner.Scan() {
-		line := scanner.Text()
-
-		line = replaceHex(line)
-		line = replaceBin(line)
-		line = convertUp(line)
-		line = convertLow(line)
-		line = convertCap(line)
-		line = fixPunctuation(line)
-		line = fixQuotes(line)
-		line = fixA(line)
-
-		modifiedLines = append(modifiedLines, line)
+	for i, word := range s {
+		for _, punc := range puncs {
+			if string(word[0]) == punc && string(word[len(word)-1]) == punc && s[i] != s[len(s)-1] {
+				s[i-1] += word
+				s = append(s[:i], s[i+1:]...)
+			}
+		}
 	}
+	count := 0
+	for i, word := range s {
+		if word == "'" && count == 0 {
+			count += 1
+			s[i+1] = word + s[i+1]
+			s = append(s[:i], s[i+1:]...)
+		}
 
-	if err := scanner.Err(); err != nil {
-		return err
 	}
-
-	outputFileHandle, err := os.Create(outputFile)
-	if err != nil {
-		return err
+	for i, word := range s {
+		if word == "'" {
+			s[i-1] = s[i-1] + word
+			s = append(s[:i], s[i+1:]...)
+		}
 	}
-	defer outputFileHandle.Close()
-
-	writer := bufio.NewWriter(outputFileHandle)
-	defer writer.Flush()
-
-	for _, line := range modifiedLines {
-		fmt.Fprintln(writer, line)
-	}
-
-	return nil
-}
-
-func main() {
-	inputFile := "input.txt"
-	outputFile := "output.txt"
-	if err := modifyText(inputFile, outputFile); err != nil {
-		fmt.Println("Error:", err)
-		return
-	}
-	fmt.Println("Text modified successfully!")
+	return s
 }
