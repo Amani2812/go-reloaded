@@ -6,10 +6,9 @@ import (
 	"strconv"
 	"strings"
 )
-
+        
 func main () {
 args := os.Args[1:]
-
 
 	givenText, _ := os.ReadFile(args[0])
 
@@ -37,7 +36,6 @@ args := os.Args[1:]
 					words[i-j] = strings.ToUpper(words[i-j])
 				}
 				words = append(words[:i], words[i+2:]...)
-				// lower with number
 			} else if word == "(low," {
 				b := strings.Trim(string(words[i+1]), words[i+1][1:])
 				number, _ := strconv.Atoi(string(b))
@@ -45,7 +43,6 @@ args := os.Args[1:]
 					words[i-j] = strings.ToLower(words[i-j])
 				}
 				words = append(words[:i], words[i+2:]...)
-				// capitalize with num
 			} else if word == "(cap," {
 				b := strings.Trim(string(words[i+1]), words[i+1][1:])
 				number, _ := strconv.Atoi(string(b))
@@ -92,7 +89,6 @@ func ChangeA(s []string) []string {
 
 func Punctuations(s []string) []string {
 	puncs := []string{",", ".", "!", "?", ":", ";"}
-	// punc in the middle of a string connecting to word after
 	for i, word := range s {
 		for _, punc := range puncs {
 			if string(word[0]) == punc && string(word[len(word)-1]) != punc {
@@ -101,7 +97,6 @@ func Punctuations(s []string) []string {
 			}
 		}
 	}
-	// punc at end of string
 	for i, word := range s {
 		for _, punc := range puncs {
 			if (string(word[0]) == punc) && (s[len(s)-1] == s[i]) {
@@ -125,7 +120,6 @@ func Punctuations(s []string) []string {
 			s[i+1] = word + s[i+1]
 			s = append(s[:i], s[i+1:]...)
 		}
-
 	}
 	for i, word := range s {
 		if word == "'" {
