@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 )
-        
-func main () {
-args := os.Args[1:]
+
+func main() {
+	args := os.Args[1:]
 
 	givenText, _ := os.ReadFile(args[0])
 
@@ -29,31 +29,30 @@ args := os.Args[1:]
 		} else if word == "(bin)" {
 			words[i-1] = BintoInt(words[i-1])
 			words = append(words[:i], words[i+1:]...)
-			} else if word == "(up," {
-				b := strings.Trim(string(words[i+1]), words[i+1][1:])
-				number, _ := strconv.Atoi(string(b))
-				for j := 1; j <= number; j++ {
-					words[i-j] = strings.ToUpper(words[i-j])
-				}
-				words = append(words[:i], words[i+2:]...)
-			} else if word == "(low," {
-				b := strings.Trim(string(words[i+1]), words[i+1][1:])
-				number, _ := strconv.Atoi(string(b))
-				for j := 1; j <= number; j++ {
-					words[i-j] = strings.ToLower(words[i-j])
-				}
-				words = append(words[:i], words[i+2:]...)
-			} else if word == "(cap," {
-				b := strings.Trim(string(words[i+1]), words[i+1][1:])
-				number, _ := strconv.Atoi(string(b))
-				for j := 1; j <= number; j++ {
-					words[i-j] = strings.Title(words[i-j])
-				}
-				words = append(words[:i], words[i+2:]...)
+		} else if word == "(up," {
+			b := strings.Trim(string(words[i+1]), words[i+1][1:])
+			number, _ := strconv.Atoi(string(b))
+			for j := 1; j <= number; j++ {
+				words[i-j] = strings.ToUpper(words[i-j])
 			}
+			words = append(words[:i], words[i+2:]...)
+		} else if word == "(low," {
+			b := strings.Trim(string(words[i+1]), words[i+1][1:])
+			number, _ := strconv.Atoi(string(b))
+			for j := 1; j <= number; j++ {
+				words[i-j] = strings.ToLower(words[i-j])
+			}
+			words = append(words[:i], words[i+2:]...)
+		} else if word == "(cap," {
+			b := strings.Trim(string(words[i+1]), words[i+1][1:])
+			number, _ := strconv.Atoi(string(b))
+			for j := 1; j <= number; j++ {
+				words[i-j] = strings.Title(words[i-j])
+			}
+			words = append(words[:i], words[i+2:]...)
 		}
-		ChangeA(words)
-
+	}
+	ChangeA(words)
 
 	needed := strings.Join(Punctuations(words), " ")
 
@@ -72,6 +71,7 @@ func BintoInt(bin string) string {
 	number, _ := strconv.ParseInt(bin, 2, 64)
 	return fmt.Sprint(number)
 }
+
 func ChangeA(s []string) []string {
 	vowels := []string{"a", "e", "i", "o", "u", "h", "A", "E", "I", "O", "U", "H"}
 
